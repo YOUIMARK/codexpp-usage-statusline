@@ -32,3 +32,12 @@ DSH 的会话统计还依赖其完整会话日志投影；Codex++ 当前公开�
 DSH 对应 UI 源码：[StatsPills.tsx](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-chat/src/client/chat/StatsPills.tsx) 和 [stat-dialog.module.css](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-chat/src/client/chat/stat-dialog.module.css)。相关 DSH 仓库及会话统计包使用 MIT；本拓展没有复制这些代码。
 
 官方 Codex++ 代码依 AGPL-3.0 授权，完整许可见本目录 `LICENSE`。本地修改版本继续按相同许可证发布。
+
+## 状态栏样式
+
+Codex++ 扩展设置中新增 `状态栏样式`：
+
+- `原版居中`：保持原版居中布局和默认视觉。
+- `右下角极简`：使用透明背景、暖色小字、右下角右对齐布局。
+
+默认值为 `原版居中`，不会改变原有使用方式。

@@ -3,6 +3,8 @@
   // 解码速度来自请求日志；缓存和上下文仍来自 rollout 尾部。
   // 算好的读数作为服务 codexpp.usage 提供：cached(threadId?) → { speed, decodeSpeed, outputThroughput, cache, context, stale, modelContextWindow } | null。
   codexPlus.extension((ctx) => {
+    const appearance = ctx.config?.appearance === "minimal" ? "minimal" : "default";
+    codexPlusUsageHost.setAppearance?.(appearance);
     codexPlusUsageHost.call = (route, payload) => ctx.call(route, payload);
     codexPlusUsageHost.readCompletedTurns = (threadId) => ctx.get("sessionQuery")?.filterEvents(threadId, {
       types: ["turn/complete"],
@@ -41,6 +43,10 @@
         disposeScan?.();
         stopCodexPlusUsageStatusLine();
       };
+    });
+    ctx.onConfigUpdate((next, prev) => {
+      codexPlusUsageHost.setAppearance?.(next?.appearance);
+      return true;
     });
     ctx.provide("codexpp.usage", Object.freeze({
       cached: (threadId) => codexPlusUsageSnapshot(codexPlusUsageState.cache.get(String(threadId || codexPlus.currentSessionId()))),

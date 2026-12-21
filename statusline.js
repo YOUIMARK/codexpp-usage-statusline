@@ -31,6 +31,7 @@
   /** main.js 在拓展装上时填好：调清单里声明的路由、写诊断日志、取 Codex++ 认的当前会话 id。 */
   const codexPlusUsageHost = {
     call: () => Promise.reject(new Error("用量状态栏还没装上")),
+    setAppearance: (mode) => codexPlusUsageAppearance.set(mode),
     readCompletedTurns: () => null,
     diagnose: () => {},
     legacySessionId: () => "",
@@ -84,6 +85,15 @@
     slotHosts: new Set(),
   };
 
+  const codexPlusUsageAppearance = {
+    value: "default",
+    set(mode) {
+      this.value = mode === "minimal" ? "minimal" : "default";
+      if (codexPlusUsageState.node) codexPlusUsageState.node.dataset.appearance = this.value;
+      return this.value;
+    },
+    get() { return this.value; },
+  };
   function codexPlusUsageVisible(node) {
     if (!node || typeof node.getBoundingClientRect !== "function") return false;
     const rect = node.getBoundingClientRect?.();
@@ -140,32 +150,63 @@
     style.id = codexPlusUsageStyleId;
     style.dataset.codexPlusExt = codexPlusUsageOwner;
     style.textContent = `
-      #${codexPlusUsageStatusLineId}{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;box-sizing:border-box;width:100%;max-width:660px;margin:5px auto 0;padding:0 8px;font:inherit;font-size:12px;line-height:17px;color:var(--color-token-text-secondary,CanvasText);user-select:none}
+      /* Shared base */
+      #${codexPlusUsageStatusLineId}{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;box-sizing:border-box;width:100%;padding:0 8px;font:inherit;font-size:12px;line-height:17px;color:var(--color-token-text-secondary,CanvasText);user-select:none}
       /* 插槽已经提供上间距，迁入时不能再叠一份，否则输入框会向上跳 6px。 */
       [data-codex-plus-ui-slot="composer.below"] #${codexPlusUsageStatusLineId}{margin-top:0}
       #${codexPlusUsageStatusLineId}[data-hidden="true"]{display:none}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-group{position:relative;display:flex;flex:1 0 auto;justify-content:center;max-width:100%}
-      #${codexPlusUsageStatusLineId} .codex-plus-usage-group[data-usage="duration"]{min-width:130px}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-item{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:25px;padding:2px 8px;border:1px solid transparent;border-radius:5px;background:transparent;color:inherit;font:inherit;line-height:17px;white-space:nowrap;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .15s,border-color .15s}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-item:hover,#${codexPlusUsageStatusLineId} .codex-plus-usage-item[aria-expanded="true"]{border-color:var(--color-token-border-secondary,color-mix(in srgb,CanvasText 14%,Canvas));background:var(--color-token-bg-secondary,color-mix(in srgb,CanvasText 6%,Canvas))}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-item:focus-visible{outline:2px solid #6688ef;outline-offset:1px}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-value{font-weight:550}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-item svg{flex:0 0 auto;color:color-mix(in srgb,CanvasText 62%,transparent)}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-separator{color:#9aa2ad}
+
+      /* Default appearance: keep the original centered style. */
+      #${codexPlusUsageStatusLineId}[data-appearance="default"]{justify-content:center;max-width:660px;margin:5px auto 0}
+      #${codexPlusUsageStatusLineId}[data-appearance="default"] .codex-plus-usage-group[data-usage="duration"]{min-width:130px}
+
+      /* Minimal appearance: right-aligned transparent warm statusline. */
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"]{justify-content:flex-end;max-width:none;margin:5px 0 0;color:#B9B0A5}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-group{display:flex;flex:0 0 auto;justify-content:flex-end;max-width:100%}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-item{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:20px;padding:0 3px;border:0;border-radius:5px;background:transparent;color:inherit;font:inherit;line-height:17px;white-space:nowrap;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .15s}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-item:hover,#${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-item[aria-expanded="true"]{background:rgba(255,255,255,.045)}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-item:focus-visible{outline:2px solid #D97757;outline-offset:1px}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-value{font-weight:600}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-item svg{display:block;flex:0 0 auto;width:11px;height:11px;color:currentColor}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-separator{color:#5D564E}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-group + .codex-plus-usage-group::before{content:"·";position:absolute;left:-11px;top:50%;transform:translateY(-50%);color:#5D564E;font-size:12px;line-height:1;pointer-events:none}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-group[data-usage="speed"] .codex-plus-usage-item svg{color:#C98D65}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-group[data-usage="cache"] .codex-plus-usage-item svg{color:#9BAF83}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-group[data-usage="duration"] .codex-plus-usage-item svg{color:#B2977C}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-group[data-usage="context"] .codex-plus-usage-item svg{color:#C7A25F}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-group[data-usage="speed"] .codex-plus-usage-value{color:#D7B79F}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-group[data-usage="cache"] .codex-plus-usage-value{color:#C6D2B5}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-group[data-usage="duration"] .codex-plus-usage-value{color:#E8DED2}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-group[data-usage="context"] .codex-plus-usage-value{color:#D3B27C}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-group[data-usage="duration"] .codex-plus-usage-item span:first-child{color:#827A70;font-weight:400}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-popover{position:absolute;z-index:1000;bottom:calc(100% + 8px);left:0;width:270px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:14px 15px 11px;border:1px solid var(--color-token-border-secondary,color-mix(in srgb,CanvasText 14%,Canvas));border-radius:8px;background:var(--color-token-bg-primary,Canvas);box-shadow:0 8px 24px rgba(20,27,35,.12);color:var(--color-token-text-primary,CanvasText);white-space:normal;font:inherit;text-align:left}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-popover{border:1px solid #53483D;border-radius:10px;background:linear-gradient(180deg,#2B2722 0%,#201D1A 100%);box-shadow:0 12px 28px rgba(0,0,0,.36);color:#F4EDE3}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-group[data-usage="cache"] .codex-plus-usage-popover{left:50%;transform:translateX(-50%)}
-      #${codexPlusUsageStatusLineId} .codex-plus-usage-group[data-usage="context"] .codex-plus-usage-popover{right:0;left:auto}
-      #${codexPlusUsageStatusLineId} .codex-plus-usage-group[data-usage="duration"] .codex-plus-usage-popover{right:0;left:auto}
+      #${codexPlusUsageStatusLineId} .codex-plus-usage-group[data-usage="context"] .codex-plus-usage-popover{right:0;left:auto;transform:none}
+      #${codexPlusUsageStatusLineId} .codex-plus-usage-group[data-usage="duration"] .codex-plus-usage-popover{right:0;left:auto;transform:none}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-popover[hidden]{display:none}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-popover-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px;font-size:13px;font-weight:500;color:var(--color-token-text-primary,CanvasText)}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-popover-title{color:#F4EDE3}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-title-label{display:inline-flex;align-items:center;gap:6px;min-width:0}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-title-label svg{width:14px;height:14px;flex:none}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-title-value{font-variant-numeric:tabular-nums;text-align:right}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-title-rule{margin-bottom:10px;border-top:1px solid var(--color-token-border-secondary,#e3e6e9)}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-title-rule{border-top-color:#53483D}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-row{display:flex;justify-content:space-between;gap:16px;padding:4px 0;color:color-mix(in srgb,CanvasText 58%,transparent);font-size:12px}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-row{color:#BDB2A5}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-row strong{color:var(--color-token-text-primary,CanvasText);font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-row strong{color:#F4EDE3}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-meter{height:4px;margin:8px 0 10px;overflow:hidden;border-radius:4px;background:color-mix(in srgb,CanvasText 10%,Canvas)}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-meter{background:#4D4339}
       #${codexPlusUsageStatusLineId} .codex-plus-usage-meter-fill{height:100%;width:0;border-radius:inherit;background:#7378ed;transition:width .2s}
+      #${codexPlusUsageStatusLineId}[data-appearance="minimal"] .codex-plus-usage-meter-fill{background:#D8B36D}
       .turn-action-controls>[data-codex-plus-turn-usage]{display:inline-flex;align-items:center;min-height:20px;margin-left:6px;color:var(--color-token-text-tertiary,rgba(180,180,190,.86));font-size:12px;line-height:17px;font-variant-numeric:tabular-nums;white-space:nowrap;user-select:none}
     `;
     document.head?.appendChild(style);
@@ -192,13 +233,13 @@
     return { svg, created };
   }
 
-  /** 上下文用进度环，环长 2πr；r=6 时周长约 37.7。 */
-  const codexPlusUsageRingCircumference = 37.7;
+  /** 上下文用进度环，环长 2πr；r=6 时周长约 37.699。 */
+  const codexPlusUsageRingCircumference = 37.699;
 
   function codexPlusUsageRingIcon() {
     const icon = codexPlusUsageIcon([
-      { tag: "circle", attrs: { cx: "8", cy: "8", r: "6", "stroke-opacity": ".3" } },
-      { tag: "circle", attrs: { cx: "8", cy: "8", r: "6", "stroke-dasharray": `0 ${codexPlusUsageRingCircumference}`, transform: "rotate(-90 8 8)" } },
+      { tag: "circle", attrs: { cx: "8", cy: "8", r: "6", "stroke-width": "2", "stroke-opacity": ".38", "stroke-linecap": "butt" } },
+      { tag: "circle", attrs: { cx: "8", cy: "8", r: "6", "stroke-width": "2", "stroke-dasharray": `0 ${codexPlusUsageRingCircumference}`, transform: "rotate(-90 8 8)" } },
     ]);
     return { svg: icon.svg, ring: icon.created[1] };
   }
@@ -596,6 +637,7 @@
     if (!node) {
       node = document.createElement("div");
       node.id = codexPlusUsageStatusLineId;
+    node.dataset.appearance = codexPlusUsageAppearance.get();
       node.setAttribute("data-codex-plus-ext", codexPlusUsageOwner);
       node.setAttribute("role", "status");
       codexPlusUsageState.node = node;
@@ -945,8 +987,9 @@
     parts.context.titleValue.textContent = `~${codexPlusUsageFormatCompact(snapshot?.contextTokens)} / ${codexPlusUsageFormatCompact(contextWindow)}`;
     parts.context.meterFill.style.width = `${Math.min(100, Math.max(0, Number(snapshot?.context) || 0))}%`;
     if (parts.ring) {
-      const filled = snapshot?.context == null ? 0 : (snapshot.context / 100) * codexPlusUsageRingCircumference;
-      parts.ring.setAttribute("stroke-dasharray", `${filled.toFixed(2)} ${codexPlusUsageRingCircumference}`);
+      const ratio = snapshot?.context == null ? 0 : Math.min(1, Math.max(0, Number(snapshot.context) / 100));
+      const filled = ratio * codexPlusUsageRingCircumference;
+      parts.ring.setAttribute("stroke-dasharray", filled >= codexPlusUsageRingCircumference ? `${codexPlusUsageRingCircumference} 0` : `${filled.toFixed(2)} ${codexPlusUsageRingCircumference}`);
     }
     node.setAttribute("aria-label", text.aria);
   }
